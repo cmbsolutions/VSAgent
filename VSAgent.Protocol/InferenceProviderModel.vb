@@ -1,5 +1,6 @@
 ﻿Namespace InferenceProvider
     Public Class InferenceProviderModel
+        Public Property Id As String
 
         Public Property Name As String
 

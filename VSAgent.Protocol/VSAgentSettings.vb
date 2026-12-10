@@ -7,6 +7,7 @@ Namespace Settings
 
         Public Property Model As String = ""
         Public Property ShowThinking As Boolean = True
+        Public Property EnableLog As Boolean = False
         Public Property ReasoningEffort As String = "low"
 
         Private _numCtx As Integer = 32768
@@ -67,7 +68,31 @@ Namespace Settings
             RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(propertyName))
         End Sub
 
+        Private _AutoCompactContext As Boolean = True
+        Public Property AutoCompactContext As Boolean
+            Get
+                Return _AutoCompactContext
+            End Get
+            Set(value As Boolean)
+                If _AutoCompactContext <> value Then
+                    _AutoCompactContext = value
+                    NotifyPropertyChanged()
+                End If
+            End Set
+        End Property
 
+        Private _ContextCompactionThreshold As Integer = 85
+        Public Property ContextCompactionThreshold As Integer
+            Get
+                Return _ContextCompactionThreshold
+            End Get
+            Set(value As Integer)
+                If _ContextCompactionThreshold <> value Then
+                    _ContextCompactionThreshold = value
+                    NotifyPropertyChanged()
+                End If
+            End Set
+        End Property
     End Class
 
     Public Enum InferenceProviderType
