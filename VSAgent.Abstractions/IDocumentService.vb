@@ -3,5 +3,7 @@
 Public Interface IDocumentService
     Function GetActiveDocumentAsync() As Task(Of ActiveDocumentInfo)
 
-    Function ReadDocumentAsync(Optional filePath As String = Nothing, Optional documentId As String = Nothing) As Task(Of RoslynDocument)
+    Function ReadRoslynDocumentAsync(Optional filePath As String = Nothing, Optional documentId As String = Nothing) As Task(Of RoslynDocument)
+
+    Function ReadDocumentAsync(filePath As String) As Task(Of VSAgent.Protocol.DTO.Document)
 End Interface

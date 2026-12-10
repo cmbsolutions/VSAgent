@@ -1,4 +1,5 @@
-﻿Imports EnvDTE
+﻿Imports System.IO
+Imports EnvDTE
 Imports EnvDTE80
 Imports Microsoft.VisualStudio.Shell
 Imports VSAgent.Protocol.DTO
@@ -103,7 +104,7 @@ Public Class VisualStudioDocumentService
 
     End Function
 
-    Public Async Function ReadDocumentAsync(Optional filePath As String = Nothing, Optional documentId As String = Nothing) As Task(Of RoslynDocument) Implements IDocumentService.ReadDocumentAsync
+    Public Async Function ReadRoslynDocumentAsync(Optional filePath As String = Nothing, Optional documentId As String = Nothing) As Task(Of RoslynDocument) Implements IDocumentService.ReadRoslynDocumentAsync
 
         Dim workspace = Await RoslynWorkspaceProvider.GetWorkspaceAsync(_package)
 
@@ -136,5 +137,43 @@ Public Class VisualStudioDocumentService
             .Text = docText.ToString,
             .Version = "1"
         }
+    End Function
+
+
+    Public Async Function ReadDocumentAsync(filePath As String) As Task(Of Protocol.DTO.Document) Implements IDocumentService.ReadDocumentAsync
+        Dim workspace = Await RoslynWorkspaceProvider.GetWorkspaceAsync(_package)
+
+        If filePath Is Nothing Then
+            Return Nothing
+        End If
+
+        If Not IO.File.Exists(filePath) Then
+            Return Nothing
+        End If
+
+        Dim fInfo As New FileInfo(filePath)
+
+        If fInfo.Length < 10 * 1024 * 1024 Then ' 10MB
+            Dim content As String
+
+            Using reader As New IO.StreamReader(filePath)
+                content = Await reader.ReadToEndAsync()
+            End Using
+
+            Return New Protocol.DTO.Document With {
+                .Name = fInfo.Name,
+                .FilePath = filePath,
+                .Text = content,
+                .Version = "1"
+            }
+        Else
+            Return New Protocol.DTO.Document With {
+                .Name = fInfo.Name,
+                .FilePath = filePath,
+                .Text = "File too large to load.",
+                .Version = "1"
+            }
+        End If
+
     End Function
 End Class

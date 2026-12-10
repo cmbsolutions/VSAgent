@@ -61,7 +61,7 @@ Public Class VisualStudioRoslynWorkspaceService
             Throw New InvalidOperationException("The requested project could not be found.")
         End If
 
-        For Each document As Document In project.Documents
+        For Each document As Microsoft.CodeAnalysis.Document In project.Documents
             result.Add(
                 New RoslynDocumentInfo With {
                     .DocumentID = document.Id.Id.ToString(),
