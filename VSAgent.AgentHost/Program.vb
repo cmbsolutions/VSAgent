@@ -2,11 +2,6 @@ Imports System.Threading
 Imports VSAgent.Protocol.Settings
 
 Module Program
-    ' These could come from a config.json file
-    Private _settings As New VSAgentSettings With {
-        .Model = "qwen3.6:35b"
-    }
-
     Private isThinking As Boolean = False
     Private isContent As Boolean = False
     Private isTool As Boolean = False
@@ -14,11 +9,14 @@ Module Program
 
 
     Sub Main(args As String())
-        MainAsync().GetAwaiter().GetResult()
+        MainAsync(args).GetAwaiter().GetResult()
     End Sub
 
-    Private Async Function MainAsync() As Task
+    Private Async Function MainAsync(args As String()) As Task
 
+        If args.Length > 0 AndAlso args(0).Equals("--log", StringComparison.OrdinalIgnoreCase) Then
+            Logger.Initialize("VSAgent.AgentHost")
+        End If
 
         Using vsAgent As New VSAgentPipeClient("VSAgent")
 
