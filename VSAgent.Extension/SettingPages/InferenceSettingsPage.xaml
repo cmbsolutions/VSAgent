@@ -5,7 +5,7 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       xmlns:local="clr-namespace:VSAgent.Extension"
       mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
+      d:DesignHeight="557.26" d:DesignWidth="800"
       Title="InferenceSettingsPage">
     <Page.Resources>
         <ResourceDictionary>
@@ -128,5 +128,39 @@
                        Style="{StaticResource MutedText}"/>
         </Grid>
 
+        <Border Style="{StaticResource DividerStyle}"/>
+
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="Context compaction threshold"
+                       Style="{StaticResource SectionTitle}"/>
+
+            <TextBlock Grid.Column="1"
+                       FontWeight="SemiBold"
+                       Foreground="#E9EDF3"
+                       Text="{Binding ContextCompactionThreshold, StringFormat={}{0:N0}}"/>
+        </Grid>
+
+        <Slider Minimum="0"
+                Maximum="100"
+                TickFrequency="1"
+                SmallChange="1"
+                LargeChange="10"
+                Style="{StaticResource SettingsSlider}"
+                Value="{Binding ContextCompactionThreshold, Mode=TwoWay,
+                                UpdateSourceTrigger=PropertyChanged}"/>
+
+        <Grid Margin="0,3,0,0">
+            <TextBlock Text="0%"
+                       Style="{StaticResource MutedText}"/>
+
+            <TextBlock Text="100%"
+                       HorizontalAlignment="Right"
+                       Style="{StaticResource MutedText}"/>
+        </Grid>
     </StackPanel>
 </Page>

@@ -3,10 +3,10 @@ Imports System.Windows.Controls
 Imports VSAgent.Protocol.Settings
 
 Partial Public Class SettingsWindow
-
-    Private _availableModels As IEnumerable(Of String)
+    Private ReadOnly _agentHostClient As AgentHostClient
 
     Private _savedSettings As VSAgentSettings
+
     Public ReadOnly Property SavedSettings As VSAgentSettings
         Get
             Return _savedSettings
@@ -42,15 +42,11 @@ Partial Public Class SettingsWindow
     End Sub
 
 
-    Public Sub New(Optional availableModels As IEnumerable(Of String) = Nothing)
-
-
-        If availableModels IsNot Nothing Then
-            _availableModels = availableModels
-        End If
+    Public Sub New(ahc As AgentHostClient)
+        _agentHostClient = ahc
 
         _settingsPages = New Dictionary(Of String, Page) From {
-            {"Models", New ModelsSettingsPage(availableModels)},
+            {"Models", New ModelsSettingsPage(_agentHostClient)},
             {"Inference", New InferenceSettingsPage()},
             {"Agent", New AgentSettingsPage()},
             {"Appearance", New AppearanceSettingsPage()},

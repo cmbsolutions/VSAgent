@@ -1,4 +1,5 @@
 ﻿Imports System.IO
+Imports VSAgent.Extension.Settings
 
 Public Class AgentHostController
     Implements IDisposable
@@ -17,6 +18,8 @@ Public Class AgentHostController
             Return
         End If
 
+        Dim Settings = VSAgentSettingsManager.Load()
+
         Dim extensionDirectory = Path.GetDirectoryName(GetType(AgentHostController).Assembly.Location)
 
         Dim agentHostPath = Path.Combine(extensionDirectory, "AgentHost", "VSAgent.AgentHost.exe")
@@ -29,7 +32,8 @@ Public Class AgentHostController
             .FileName = agentHostPath,
             .UseShellExecute = False,
             .CreateNoWindow = True,
-            .WorkingDirectory = Path.GetDirectoryName(agentHostPath)
+            .WorkingDirectory = Path.GetDirectoryName(agentHostPath),
+            .Arguments = $"{If(Settings.EnableLog, "--log", "")}"
         }
 
         _process = Process.Start(startInfo)

@@ -235,6 +235,7 @@ Public Class OllamaClient
 
                 Return root("models").Select(
                     Function(m) New InferenceProviderModel With {
+                        .Id = m.Value(Of String)("name"),
                         .Name = m.Value(Of String)("name"),
                         .Size = m.Value(Of Long)("size")
                     }).ToList()

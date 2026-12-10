@@ -32,7 +32,28 @@
 
         <TextBlock Text="Additional agent execution settings will be added here."
                    Style="{StaticResource MutedText}"
-                   TextWrapping="Wrap"/>
+                   TextWrapping="Wrap" Margin="0,6,0,25"/>
 
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="Enable log"
+                           Style="{StaticResource SectionTitle}"/>
+
+                <TextBlock Text="Log agent activities for debugging purposes."
+                           Style="{StaticResource MutedText}"
+                           Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <CheckBox Grid.Column="1"
+                      Style="{StaticResource ToggleSwitch}"
+                      VerticalAlignment="Center"
+                      IsChecked="{Binding EnableLog, Mode=TwoWay,
+                                          UpdateSourceTrigger=PropertyChanged}"/>
+        </Grid>
     </StackPanel>
 </Page>

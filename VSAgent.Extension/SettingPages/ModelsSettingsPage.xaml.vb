@@ -1,23 +1,21 @@
 ﻿Imports System.Windows
 Imports System.Windows.Controls
+Imports Newtonsoft.Json
+Imports VSAgent.Protocol.InferenceProvider
 Imports VSAgent.Protocol.Settings
 
 
 Public Class ModelsSettingsPage
 
     Private _loading As Boolean = True
-    Private _availableModels As IEnumerable(Of String)
+    Private ReadOnly _agentHostClient As AgentHostClient
 
 
-    Public Sub New(Optional availableModels As IEnumerable(Of String) = Nothing)
+    Public Sub New(ahc As AgentHostClient)
+        _agentHostClient = ahc
         InitializeComponent()
 
         cmbProvider.ItemsSource = [Enum].GetValues(GetType(InferenceProviderType))
-
-        If availableModels IsNot Nothing Then
-            _availableModels = availableModels
-            cmbModel.ItemsSource = _availableModels
-        End If
 
         AddHandler DataContextChanged, AddressOf ModelsSettingsPage_DataContextChanged
     End Sub
@@ -32,7 +30,7 @@ Public Class ModelsSettingsPage
 
         cmbProvider.SelectedItem = config.InferenceProvider
 
-        cmbModel.ItemsSource = _availableModels
+        cmbModel.ItemsSource = config.InferenceProviderModels
 
         _loading = False
 
@@ -48,8 +46,10 @@ Public Class ModelsSettingsPage
 
         config.InferenceProvider = DirectCast(cmbProvider.SelectedItem, InferenceProviderType)
 
-        ' Models must be refreshed for the selected provider.
-        ' We will connect this to the provider's model API.
+        Dim modelsJson = _agentHostClient.SendGetModelsAsync().Result
+        Dim availableModels = JsonConvert.DeserializeObject(Of List(Of InferenceProviderModel))(modelsJson.Content)
+
+        _cmbModel.ItemsSource = availableModels.Select(Function(c) c.Id).ToList()
 
     End Sub
 

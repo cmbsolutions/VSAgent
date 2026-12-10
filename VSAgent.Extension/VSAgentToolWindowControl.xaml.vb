@@ -214,7 +214,7 @@ Partial Public Class VSAgentToolWindowControl
     End Function
 
     Private Sub Settings_Click(sender As Object, e As RoutedEventArgs)
-        Dim settingsWindow As New SettingsWindow(_availableModels)
+        Dim settingsWindow As New SettingsWindow(_agentHostClient)
 
         If settingsWindow.ShowDialog() = True Then
 
