@@ -63,7 +63,7 @@ Public Class VisualStudioDocumentEditService
         }
     End Function
 
-    Private Shared Function FindDocument(solution As Solution, documentId As String, filePath As String) As Document
+    Private Shared Function FindDocument(solution As Solution, documentId As String, filePath As String) As Microsoft.CodeAnalysis.Document
 
         ' First try to get the document by documentId
         If Not String.IsNullOrWhiteSpace(documentId) Then
@@ -262,6 +262,15 @@ Public Class VisualStudioDocumentEditService
 
         If Not workspace.TryApplyChanges(newSolution) Then
             Throw New InvalidOperationException("Visual Studio rejected the removal of the document.")
+        End If
+
+        ' Now remove the file from disk
+        If Not String.IsNullOrWhiteSpace(existing.FilePath) AndAlso IO.File.Exists(existing.FilePath) Then
+            Try
+                IO.File.Delete(existing.FilePath)
+            Catch ex As Exception
+                Throw New InvalidOperationException("Failed to delete the document file from disk.", ex)
+            End Try
         End If
 
         Return New RemoveDocumentResult With {
