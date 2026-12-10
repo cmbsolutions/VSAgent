@@ -25,7 +25,7 @@ Namespace Tools
 
         Public ReadOnly Property Description As String Implements ITool.Description
             Get
-                Return "Reads the content of a document and returns it as a string."
+                Return "Reads the content of a document not listed by roslyn (like the project file)and returns it as a string."
             End Get
         End Property
 
@@ -34,16 +34,12 @@ Namespace Tools
                 Return New ToolParameterSchema With {
                     .Type = "object",
                     .Properties = New Dictionary(Of String, ToolPropertySchema) From {
-                        {"documentId", New ToolPropertySchema With {
-                            .Type = "string",
-                            .Description = "The ID of the document to read."
-                        }},
                         {"filePath", New ToolPropertySchema With {
                             .Type = "string",
                             .Description = "The full file path of the document to read."
                         }}
                     },
-                    .Required = New List(Of String) From {"documentId", "filePath"}
+                    .Required = New List(Of String) From {"filePath"}
                 }
             End Get
         End Property
@@ -64,7 +60,7 @@ Namespace Tools
             Try
                 Dim parameters = request.GetParameters(Of ReadDocumentParameters)()
 
-                Dim document = Await _documentService.ReadDocumentAsync(parameters.FilePath, parameters.DocumentId).ConfigureAwait(False)
+                Dim document = Await _documentService.ReadDocumentAsync(parameters.FilePath).ConfigureAwait(False)
 
                 Return AgentResponse.Ok(request.Id, Version, document)
 

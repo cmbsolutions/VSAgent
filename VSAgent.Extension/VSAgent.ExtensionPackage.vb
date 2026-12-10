@@ -33,6 +33,7 @@ Namespace VSAgent.Extension
             _registry.Register(New Tools.GetRoslynProjectsTool(roslynWorkspaceService))
             _registry.Register(New Tools.GetProjectDocumentsTool(roslynWorkspaceService))
             _registry.Register(New Tools.GetActiveDocumentTool(documentService))
+            _registry.Register(New Tools.ReadRoslynDocumentTool(documentService))
             _registry.Register(New Tools.ReadDocumentTool(documentService))
             _registry.Register(New Tools.FindSymbolsTool(findSymbolsService))
             _registry.Register(New Tools.FindReferencesTool(findSymbolsService))

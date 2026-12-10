@@ -75,6 +75,7 @@
     <Compile Include="GetProjecFilesTool.vb" />
     <Compile Include="GetProjectDocumentsTool.vb" />
     <Compile Include="InspectTypeTool.vb" />
+    <Compile Include="ReadDocumentTool.vb" />
     <Compile Include="RemoveDocumentTool.vb" />
     <Compile Include="AddDocumentTool.vb" />
     <Compile Include="ApplyDocumentEditTool.vb" />
@@ -105,7 +106,7 @@
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
     <Compile Include="PingTool.vb" />
-    <Compile Include="ReadDocumentTool.vb" />
+    <Compile Include="ReadRoslynDocumentTool.vb" />
     <Compile Include="ToolRegistry.vb" />
   </ItemGroup>
   <ItemGroup>
