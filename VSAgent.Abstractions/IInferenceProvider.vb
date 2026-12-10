@@ -10,6 +10,7 @@ Public Interface IInferenceProvider
     Function GetModelsAsync(cancellationToken As CancellationToken) As Task(Of List(Of InferenceProviderModel))
     Function GetContextLengthAsync(cancellationToken As CancellationToken) As Task(Of Integer)
     Function SerializeToolArguments(arguments As JObject) As JToken
+    Function CreateUserMessage(prompt As String, attachments As IEnumerable(Of PromptAttachment)) As JObject
 
     Sub SetSettings(settings As VSAgentSettings)
 

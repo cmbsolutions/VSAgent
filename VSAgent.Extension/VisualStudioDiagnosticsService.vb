@@ -1,5 +1,7 @@
 ﻿Imports System.Threading
 Imports Microsoft.CodeAnalysis
+Imports Microsoft.CodeAnalysis.Diagnostics
+Imports System.Collections.Immutable
 Imports Microsoft.VisualStudio.Shell
 Imports VSAgent.Protocol.DTO
 
@@ -31,7 +33,19 @@ Public Class VisualStudioDiagnosticsService
                 Continue For
             End If
 
-            Dim diagnostics = compilation.GetDiagnostics(_cancellationToken)
+            Dim analyzers = project.AnalyzerReferences _
+                .SelectMany(Function(reference) reference.GetAnalyzers(project.Language)) _
+                .ToImmutableArray()
+
+            Dim diagnostics As ImmutableArray(Of Diagnostic)
+
+            If analyzers.IsDefaultOrEmpty Then
+                diagnostics = compilation.GetDiagnostics(_cancellationToken)
+            Else
+                Dim compilationWithAnalyzers = compilation.WithAnalyzers(analyzers, options:=project.AnalyzerOptions)
+
+                diagnostics = Await compilationWithAnalyzers.GetAllDiagnosticsAsync(_cancellationToken)
+            End If
 
             For Each diagnostic In diagnostics
 

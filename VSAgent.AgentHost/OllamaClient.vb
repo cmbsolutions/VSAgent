@@ -289,4 +289,8 @@ Public Class OllamaClient
     Public Function SerializeToolArguments(arguments As JObject) As JToken Implements IInferenceProvider.SerializeToolArguments
         Return arguments.DeepClone()
     End Function
+
+    Public Function CreateUserMessage(prompt As String, attachments As IEnumerable(Of PromptAttachment)) As JObject Implements IInferenceProvider.CreateUserMessage
+        Throw New NotImplementedException()
+    End Function
 End Class

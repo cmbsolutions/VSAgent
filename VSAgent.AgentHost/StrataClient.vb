@@ -1,6 +1,5 @@
 ﻿Imports System.IO
 Imports System.Net.Http
-Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Threading
 Imports Newtonsoft.Json
@@ -421,6 +420,10 @@ Public Class StrataClient
 
     Public Function SerializeToolArguments(arguments As JObject) As JToken Implements IInferenceProvider.SerializeToolArguments
         Return New JValue(arguments.ToString(Formatting.None))
+    End Function
+
+    Public Function CreateUserMessage(prompt As String, attachments As IEnumerable(Of PromptAttachment)) As JObject Implements IInferenceProvider.CreateUserMessage
+        Throw New NotImplementedException()
     End Function
 End Class
 
