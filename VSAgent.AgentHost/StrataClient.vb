@@ -1,13 +1,13 @@
 ﻿Imports System.IO
 Imports System.Net.Http
-Imports System.Net.Http.Headers
+Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Threading
 Imports Newtonsoft.Json
 Imports Newtonsoft.Json.Linq
-Imports VSAgent.Ollama
 Imports VSAgent.Protocol.InferenceProvider
 Imports VSAgent.Protocol.Settings
+Imports VSAgent.Strata
 
 Public Class StrataClient
     Implements IInferenceProvider
@@ -15,7 +15,6 @@ Public Class StrataClient
 
     Private ReadOnly _http As HttpClient
     Private disposedValue As Boolean
-    Private _context_length_retrieved As Boolean = False
 
     Private ReadOnly _thinkingBuffer As New StringBuilder()
     Private ReadOnly _contentBuffer As New StringBuilder()
@@ -27,7 +26,7 @@ Public Class StrataClient
     Public Event ContentReceived(text As String) Implements IInferenceProvider.ContentReceived
     Public Event StatisticsReceived(statistics As String) Implements IInferenceProvider.StatisticsReceived
 
-    Private _sessionStats As New OllamaSessionStatistics
+    Private _sessionStats As New StrataSessionStatistics
 
     Private _settings As VSAgentSettings
 
@@ -39,6 +38,7 @@ Public Class StrataClient
             .Timeout = Timeout.InfiniteTimeSpan
         }
 
+        _sessionStats.ContextLength = _settings.NumCtx
         '_http.DefaultRequestHeaders.Authorization = New AuthenticationHeaderValue("apiKey", Environment.GetEnvironmentVariable("STRATA_API_KEY"))
     End Sub
 
@@ -51,8 +51,11 @@ Public Class StrataClient
             {"stream_options", New JObject From {
                 {"include_usage", True}
             }},
+            {"reasoning_effort", _settings.ReasoningEffort},
             {"max_tokens", If(_settings.NumPredict > 0, _settings.NumPredict, 8192)}
-        }
+          }
+
+        If _settings.EnableLog Then Logger.Log($"Sending request to Strata: {body.ToString(Formatting.None)}")
 
         Using request As New HttpRequestMessage(HttpMethod.Post, "/v1/chat/completions")
             request.Content = New StringContent(body.ToString(Formatting.None), Encoding.UTF8, "application/json")
@@ -85,6 +88,9 @@ Public Class StrataClient
         ' OpenAI tool calls may arrive across multiple chunks.
         Dim pendingToolCalls As New SortedDictionary(Of Integer, StrataPendingToolCall)()
 
+        Dim usages As JObject = Nothing
+        Dim timings As JObject = Nothing
+
         While True
 
             cancellationToken.ThrowIfCancellationRequested()
@@ -106,15 +112,16 @@ Public Class StrataClient
 
             If String.IsNullOrWhiteSpace(payload) Then Continue While
 
+            If _settings.EnableLog Then Logger.Log($"Received response from Strata: {payload}")
+
             Dim chunk As JObject = JObject.Parse(payload)
 
-            ' Statistics can arrive without choices.
-            Dim usage As JObject = TryCast(chunk("usage"), JObject)
+            If TypeOf chunk("usage") Is JObject Then
+                usages = DirectCast(chunk("usage"), JObject)
+            End If
 
-            If usage IsNot Nothing Then
-                result.PromptEvalCount = usage.Value(Of Integer?)("prompt_tokens").GetValueOrDefault(0)
-
-                result.EvalCount = usage.Value(Of Integer?)("completion_tokens").GetValueOrDefault(0)
+            If TypeOf chunk("timings") Is JObject Then
+                timings = DirectCast(chunk("timings"), JObject)
             End If
 
             Dim choice As JObject = TryCast(chunk("choices")?.FirstOrDefault(), JObject)
@@ -188,8 +195,7 @@ Public Class StrataClient
 
                         If toolCall Is Nothing Then Continue For
 
-                        Dim index As Integer =
-                        toolCall.Value(Of Integer?)("index").GetValueOrDefault(0)
+                        Dim index As Integer = toolCall.Value(Of Integer?)("index").GetValueOrDefault(0)
 
                         Dim pending As StrataPendingToolCall = Nothing
 
@@ -239,22 +245,37 @@ Public Class StrataClient
             If Not String.IsNullOrEmpty(finishReason) Then
                 result.DoneReason = finishReason
             End If
-
-            ' ------------------------------------------
-            ' Token usage
-            ' ------------------------------------------
-
-            Dim usages As JObject = TryCast(chunk("usage"), JObject)
-
-            If usages IsNot Nothing Then
-
-                result.PromptEvalCount = usages.Value(Of Integer?)("prompt_tokens").GetValueOrDefault(0)
-
-                result.EvalCount = usages.Value(Of Integer?)("completion_tokens").GetValueOrDefault(0)
-
-            End If
-
         End While
+
+        ' ------------------------------------------
+        ' Update statistics
+        ' ------------------------------------------
+
+        If usages IsNot Nothing Then
+            result.PromptEvalCount = usages.Value(Of Integer?)("prompt_tokens").GetValueOrDefault(0)
+            result.EvalCount = usages.Value(Of Integer?)("completion_tokens").GetValueOrDefault(0)
+        End If
+
+        If usages IsNot Nothing AndAlso timings IsNot Nothing Then
+
+            Dim promptMs As Double = timings.Value(Of Double?)("prompt_ms").GetValueOrDefault(0)
+            Dim predictedMs As Double = timings.Value(Of Double?)("predicted_ms").GetValueOrDefault(0)
+
+            Dim cachedTokens As Integer = If(usages("prompt_tokens_details")?.Value(Of Integer?)("cached_tokens"), 0)
+
+            _sessionStats.AddStatistic(New JObject From {
+                {"total_duration", CLng((promptMs + predictedMs) * 1000000)},
+                {"load_duration", 0},
+                {"prompt_eval_count", timings.Value(Of Int64?)("prompt_n").GetValueOrDefault(0)},
+                {"prompt_eval_duration", CLng(promptMs * 1000000)},
+                {"eval_count", timings.Value(Of Int64?)("predicted_n").GetValueOrDefault(0)},
+                {"eval_duration", CLng(predictedMs * 1000000)},
+                {"prompt_token_count", usages.Value(Of Integer?)("prompt_tokens").GetValueOrDefault(0)},
+                {"total_token_count", usages.Value(Of Integer?)("total_tokens").GetValueOrDefault(0)},
+                {"cached_token_count", cachedTokens}
+            })
+
+        End If
 
         ' ------------------------------------------
         ' Finalize tool calls
@@ -337,10 +358,11 @@ Public Class StrataClient
 
                 Dim root = JObject.Parse(json)
 
-                Return root("models").Select(
+                Return root("data").Select(
                     Function(m) New InferenceProviderModel With {
-                        .Name = m.Value(Of String)("name"),
-                        .Size = m.Value(Of Long)("size")
+                        .Id = m.Value(Of String)("id"),
+                        .Name = m.Value(Of String)("meta.label"),
+                        .Size = 0
                     }).ToList()
             End Using
         End Using
@@ -348,6 +370,7 @@ Public Class StrataClient
 
     Public Sub SetSettings(settings As VSAgentSettings) Implements IInferenceProvider.SetSettings
         _settings = settings
+        _sessionStats.ContextLength = _settings.NumCtx
     End Sub
 
     Public Async Function GetContextLengthAsync(cancellationToken As CancellationToken) As Task(Of Integer) Implements IInferenceProvider.GetContextLengthAsync

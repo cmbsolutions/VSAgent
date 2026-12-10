@@ -1,29 +1,41 @@
 ﻿Imports System.Text
 Imports Newtonsoft.Json.Linq
+Imports VSAgent.Protocol.InferenceProvider
 
 Namespace Ollama
 
     Public Class OllamaSessionStatistics
-        Private _statistics As List(Of OllamaSessionStatistic)
+        Implements IInferenceProviderSessionStatistics
+
+        Private _statistics As List(Of InferenceProviderSessionStatistic)
         Public Property ContextLength As Integer = 0
 
+        Public Property Statistics As List(Of InferenceProviderSessionStatistic) Implements IInferenceProviderSessionStatistics.Statistics
+            Get
+                Return _statistics
+            End Get
+            Set(value As List(Of InferenceProviderSessionStatistic))
+                _statistics = value
+            End Set
+        End Property
+
         Sub New()
-            _statistics = New List(Of OllamaSessionStatistic)
+            _statistics = New List(Of InferenceProviderSessionStatistic)
         End Sub
 
-        Public Sub AddStatistic(chunk As JObject)
-            _statistics.Add(New OllamaSessionStatistic With {
+        Public Sub AddStatistic(statisticsData As JObject) Implements IInferenceProviderSessionStatistics.AddStatistic
+            _statistics.Add(New InferenceProviderSessionStatistic With {
                     .Id = _statistics.Count,
-                    .TotalDuration = chunk.Value(Of Int64?)("total_duration").GetValueOrDefault(0),
-                    .LoadDuration = chunk.Value(Of Int64?)("load_duration").GetValueOrDefault(0),
-                    .PromptEvalCount = chunk.Value(Of Int64?)("prompt_eval_count").GetValueOrDefault(0),
-                    .PromptEvalDuration = chunk.Value(Of Int64?)("prompt_eval_duration").GetValueOrDefault(0),
-                    .EvalCount = chunk.Value(Of Int64?)("eval_count").GetValueOrDefault(0),
-                    .EvalDuration = chunk.Value(Of Int64?)("eval_duration").GetValueOrDefault(0)
+                    .TotalDuration = statisticsData.Value(Of Int64?)("total_duration").GetValueOrDefault(0),
+                    .LoadDuration = statisticsData.Value(Of Int64?)("load_duration").GetValueOrDefault(0),
+                    .PromptEvalCount = statisticsData.Value(Of Int64?)("prompt_eval_count").GetValueOrDefault(0),
+                    .PromptEvalDuration = statisticsData.Value(Of Int64?)("prompt_eval_duration").GetValueOrDefault(0),
+                    .EvalCount = statisticsData.Value(Of Int64?)("eval_count").GetValueOrDefault(0),
+                    .EvalDuration = statisticsData.Value(Of Int64?)("eval_duration").GetValueOrDefault(0)
                     })
         End Sub
 
-        Public Overrides Function ToString() As String
+        Public Overrides Function ToString() As String Implements IInferenceProviderSessionStatistics.ToString
             Dim builder As New StringBuilder
 
             Dim TotalPromptEvalCount = _statistics.Sum(Function(s) s.PromptEvalCount)
@@ -45,7 +57,7 @@ Namespace Ollama
 
             Dim last = _statistics.LastOrDefault()
             Dim percentage As Double = 0.0
-            If last IsNot Nothing AndAlso contextLength > 0 Then
+            If last IsNot Nothing AndAlso ContextLength > 0 Then
                 Dim usedTokens = last.PromptEvalCount
 
                 percentage = usedTokens / CDbl(ContextLength) * 100.0
@@ -55,13 +67,5 @@ Namespace Ollama
         End Function
     End Class
 
-    Public Class OllamaSessionStatistic
-        Property Id As Integer
-        Property TotalDuration As Int64
-        Property LoadDuration As Int64
-        Property PromptEvalCount As Int64
-        Property PromptEvalDuration As Int64
-        Property EvalCount As Int64
-        Property EvalDuration As Int64
-    End Class
+
 End Namespace
